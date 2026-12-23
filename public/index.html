@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生活便利性評分</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div id="map" aria-label="地圖，點選任一位置即可評分"></div>
+  <div id="split" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="panel" aria-label="調整側欄寬度" title="拖曳調整寬度，按兩下還原"></div>
+  <section id="panel">
+    <header>
+    <h1>生活便利性評分</h1>
+    <form id="search">
+      <input id="q" type="search" maxlength="200" placeholder="輸入地址或地標" aria-label="輸入地址或地標" autocomplete="off">
+      <button>搜尋</button>
+      <button type="button" id="locate">目前位置</button>
+    </form>
+    <ul id="hits" hidden></ul>
+    <p class="hint">也可以直接點地圖上的任一位置。</p>
+    </header>
+
+    <div id="card" aria-live="polite">
+      <p id="place"></p>
+      <p id="status"></p>
+      <div id="result" hidden>
+        <p id="score"><b></b><span></span></p>
+        <div id="scale" aria-hidden="true"><span style="--at:30%">30</span><span style="--at:50%">50</span><span style="--at:70%">70</span><span style="--at:85%">85</span></div>
+        <p id="summary"></p>
+        <p id="estimate" hidden>步行路線服務暫時無法使用，這次以直線距離估算，山區或河邊的分數可能偏高。</p>
+      </div>
+      <button type="button" id="retry" hidden>重試</button>
+    </div>
+
+    <div id="details" hidden>
+      <div class="part">
+      <div class="row"><h2>各項分數</h2><button type="button" id="save">加入比較</button></div>
+      <p class="hint">點選項目看最近的設施，再點設施可看步行路線。<span id="off-hint">淡色的項目不計入總分。</span></p>
+      <div id="cats"></div>
+      </div>
+
+      <div class="part">
+      <div class="row"><h2>你重視什麼</h2><button type="button" id="save-custom">存成自訂</button></div>
+      <div id="presets"></div>
+      <div id="weights"></div>
+      </div>
+    </div>
+
+    <div class="part">
+      <h2>自訂類別</h2>
+      <p class="hint">加入你在意的店家或設施，每個地點都會重新找附近最近的一處來計分，按「各項分數」裡項目前面的 ✕ 可以移除。步行 10 分鐘內滿分，30 分鐘以上 0 分。</p>
+      <form id="keyword-form">
+        <input id="keyword" maxlength="50" placeholder="例如：麥當勞、健身房" aria-label="自訂類別的名稱" autocomplete="off">
+        <button>加入</button>
+      </form>
+      <p id="keyword-msg" role="status"></p>
+    </div>
+
+    <div id="compare" class="part" hidden>
+      <h2>地點比較</h2>
+      <div class="scroll"><table></table></div>
+    </div>
+
+    <div id="data" class="part">
+      <h2>台灣設施資料</h2>
+      <p id="data-date"></p>
+      <p id="data-status" role="status"></p>
+      <progress id="data-bar" max="100" hidden></progress>
+      <button type="button" id="update">更新資料</button>
+      <button type="button" id="cancel" hidden>取消</button>
+      <p class="hint">會下載最新的地圖與政府名錄，最多約 360 MB，通常要 3–5 分鐘，有設定 TDX 金鑰時約 10 分鐘。期間可以照常查詢。</p>
+      <details id="tdx">
+        <summary>TDX 金鑰（選用）：<span id="tdx-state">檢查中…</span></summary>
+        <p class="hint">有金鑰才能取得全國的汽車充電站，並補齊地圖上缺漏的公共自行車站；沒有的話充電站只有部分縣市。到<a href="https://tdx.transportdata.tw/" target="_blank" rel="noopener">交通部 TDX</a> 免費註冊，在「會員中心 → API 金鑰」複製同一組的兩個值。金鑰只存在這台電腦，只會傳給 TDX。</p>
+        <form id="tdx-form">
+          <label>Client Id<input name="client_id" autocomplete="off" spellcheck="false" required></label>
+          <label>Client Secret<input name="client_secret" type="password" autocomplete="new-password" spellcheck="false" required></label>
+          <button id="tdx-save">測試並儲存</button>
+          <button type="button" id="tdx-remove" hidden>移除金鑰</button>
+        </form>
+        <p id="tdx-msg" role="status"></p>
+      </details>
+    </div>
+
+    <div class="note">
+      <p>設施資料來源：OpenStreetMap、政府開放資料、<a href="https://tdx.transportdata.tw/">交通部運輸資料流通服務平臺</a>（TDX）、睿能創意股份有限公司。</p>
+      <details><summary>計算方式與資料說明</summary>
+      <p>步行時間依實際道路與坡度計算，平地每分鐘 80 公尺，路線由 Valhalla 提供。公園以最近的邊界為目的地，不一定是入口。設施資料來自 OpenStreetMap；台灣的診所、藥局、學校與幼兒園另以中央健康保險署、教育部的<a href="https://data.gov.tw/license">政府開放資料</a>補充，位置由門牌推算。牙醫不計入診所。加油站另以台灣中油的名錄補充。充電站與換電站另以嘉義市、桃園市、臺中市、臺北市政府與台灣中油的開放資料補充，設定交通部 TDX 金鑰後，充電站另有全國資料；沒有金鑰時，其他縣市的充電站分數會偏低，可在「你重視什麼」調整。Gogoro 換電站涵蓋全台，其他品牌在其他縣市缺漏較多，所以預設不計入總分；換電站不分品牌。全國充電站與部分公共自行車站資料來源：<a href="https://tdx.transportdata.tw/">交通部運輸資料流通服務平臺</a>；Gogoro 換電站資料來源：睿能創意股份有限公司，經該平臺資料市集提供。資料仍可能有缺漏，分數低不一定代表附近真的沒有。</p>
+      </details>
+    </div>
+  </section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin></script>
+<script src="score.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

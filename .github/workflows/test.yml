@@ -1,0 +1,53 @@
+name: test
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, python: "3.13" }
+          - { os: ubuntu-latest, python: "3.11" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Scoring tests
+        run: node --test score.test.js
+        env:
+          PYTHON: python
+      - name: Install the import tool the way the button does
+        run: python -X utf8 -c "import server; server.updater.prepare()"
+      - name: Import, update and rule tests
+        run: |
+          PY=.venv/bin/python; [ -e "$PY" ] || PY=.venv/Scripts/python.exe
+          "$PY" -c "import osmium"
+          "$PY" -m unittest -v
+      - name: Start with start.bat
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath .\start.bat -PassThru
+          $ok = $false
+          foreach ($i in 1..30) {
+            try { $r = Invoke-WebRequest http://localhost:8642/app.js -UseBasicParsing; $ok = $true; break } catch { Start-Sleep 1 }
+          }
+          if (-not $ok) { throw "server did not start" }
+          if ("$($r.Headers['Content-Type'])" -notmatch "javascript") { throw "wrong type: $($r.Headers['Content-Type'])" }
+          $u = Invoke-RestMethod http://localhost:8642/api/update
+          if ($u.state -ne "idle") { throw "unexpected state: $($u.state)" }
+          taskkill /T /F /PID $p.Id
+          exit 0      # checks passed; a process that already exited makes taskkill fail
