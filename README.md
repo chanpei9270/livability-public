@@ -60,6 +60,23 @@ python3 server.py          # 開啟 http://localhost:8642，不需安裝套件
 | `saved.json` | 比較的地點 |
 | `tdx.json` | TDX 金鑰（選用） |
 
+## iOS app
+
+`ios/` 是原生的 iPhone／iPad 版（SwiftUI，iOS 18 以上）。它直接在手機上計算，不需要開著電腦的伺服器；評分用的就是 `public/score.js`，分數和網頁版一致。
+
+1. 先在電腦上匯入[台灣設施資料](#台灣設施資料)。建置時會把 `.data/taiwan.sqlite`（約 42 MB）放進 app；沒有的話也能用，但會改用較慢的線上查詢。
+2. 用 Xcode 16 以上開啟 `ios/Livability.xcodeproj`，選模擬器後執行。
+3. 要裝到自己的手機：在 Signing & Capabilities 選自己的 Team，再選手機執行。如果 Bundle Identifier 已被使用，改成自己的名稱。
+
+- 功能和網頁版相同：搜尋、點地圖、目前位置、步行範圍與路線、重視程度、自訂類別、地點比較。設定存在手機裡，不會和網頁版同步。
+- app 內不能匯入資料，也不需要 TDX 金鑰。要更新時，在電腦上重新匯入再重新建置。
+- 線上查詢的設施規則在 `PoiRules.swift`，須與 `pois.py` 一致；自訂類別的統稱也須與 `server.py` 的 `KINDS` 一致（測試會檢查清單）。
+- 底圖是 Apple 地圖，其他資料來源與[使用限制](#使用限制)和網頁版相同。包含台灣資料的 app 散布前，請先看[授權](#授權)。
+
+```bash
+xcodebuild test -project ios/Livability.xcodeproj -scheme Livability -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+```
+
 ## 檔案與測試
 
 | 檔案 | 內容 |
