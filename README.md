@@ -64,6 +64,14 @@ python3 server.py          # 開啟 http://localhost:8642，不需安裝套件
 
 `ios/` 是原生的 iPhone／iPad 版（SwiftUI，iOS 18 以上）。它直接在手機上計算，不需要開著電腦的伺服器；評分用的就是 `public/score.js`，分數和網頁版一致。
 
+| 評分與步行範圍 | 設施與步行路線 | 地點比較 |
+|:---:|:---:|:---:|
+| <img src="docs/ios-score.jpg" width="240" alt="iPhone 上台北 101 的評分，上方地圖是 5、10、15 分鐘的步行範圍，下方面板是總分與各項分數"> | <img src="docs/ios-route.jpg" width="240" alt="展開自訂類別「健身房」，地圖上畫出走到最近一間的路線"> | <img src="docs/ios-compare.jpg" width="240" alt="高雄車站與台北 101 的各項分數並排比較"> |
+
+iPad 的面板在左側，地圖在右側：
+
+<img src="docs/ios-ipad.jpg" width="480" alt="iPad 上台北 101 的評分，左側展開公園，右側地圖標出最近的三處">
+
 1. 先在電腦上匯入[台灣設施資料](#台灣設施資料)。建置時會把 `.data/taiwan.sqlite`（約 42 MB）放進 app；沒有的話也能用，但會改用較慢的線上查詢。
 2. 用 Xcode 16 以上開啟 `ios/Livability.xcodeproj`，選模擬器後執行。
 3. 要裝到自己的手機：在 Signing & Capabilities 選自己的 Team，再選手機執行。如果 Bundle Identifier 已被使用，改成自己的名稱。
